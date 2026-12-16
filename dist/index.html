@@ -1,0 +1,843 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="《标题整顿局》——一款关于话术与事实的讽刺小游戏。所有内容均为虚构，请勿当真。" />
+  <title>标题整顿局 · 假新闻生成器（虚构讽刺游戏）</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@500;700;900&family=Noto+Sans+SC:wght@400;500;700;900&display=swap" rel="stylesheet">
+  <style>
+    :root{
+      --red:#b51e23; --red-deep:#7d1119; --gold:#e2b659; --paper:#f4ead6;
+      --ink:#201b19; --green:#2f6b58; --blue:#345b8a;
+    }
+    *{box-sizing:border-box}
+    html{scroll-behavior:smooth}
+    body{
+      margin:0; min-height:100vh; color:var(--ink);
+      font-family:"Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif;
+      background:#efe3cb;
+      background-image:
+        radial-gradient(circle at 12% 10%,rgba(181,30,35,.07),transparent 32%),
+        radial-gradient(circle at 88% 78%,rgba(181,30,35,.06),transparent 30%),
+        repeating-linear-gradient(0deg,rgba(90,60,30,.025) 0px,rgba(90,60,30,.025) 1px,transparent 1px,transparent 4px);
+    }
+    .serif{font-family:"Noto Serif SC","Songti SC","SimSun",serif}
+    .wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+    .grain::before{
+      content:"";position:fixed;inset:0;pointer-events:none;z-index:99;opacity:.22;mix-blend-mode:multiply;
+      background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.28'/%3E%3C/svg%3E");
+    }
+    /* ---------- top ---------- */
+    .topbar{background:var(--red-deep);color:#f8e8c8;border-bottom:4px solid var(--gold)}
+    .topbar .wrap{height:46px;display:flex;align-items:center;justify-content:space-between;gap:16px}
+    .topbar .tiny{font-size:12px;letter-spacing:.16em;opacity:.85}
+    .topbar .right{display:flex;gap:18px;align-items:center}
+    .disclaimer-chip{border:1px solid rgba(255,235,190,.5);padding:3px 9px;border-radius:2px;font-size:11px;letter-spacing:.05em}
+    header.hero{position:relative;overflow:hidden;background:var(--red);color:#fff4dd;border-bottom:6px solid var(--gold)}
+    header.hero:before{
+      content:"";position:absolute;inset:0;opacity:.13;
+      background:repeating-linear-gradient(135deg,transparent 0 18px,#fff 18px 19px);
+    }
+    header.hero:after{
+      content:"宣";position:absolute;right:2%;bottom:-90px;font-size:340px;line-height:1;color:rgba(255,245,215,.07);
+      font-family:"Noto Serif SC",serif;font-weight:900;transform:rotate(-12deg);pointer-events:none;
+    }
+    .hero-inner{position:relative;z-index:2;padding:38px 0 32px;display:flex;gap:28px;align-items:center;flex-wrap:wrap;justify-content:space-between}
+    .badge-logo{
+      width:88px;height:88px;flex:none;border-radius:50%;border:3px solid var(--gold);
+      display:grid;place-items:center;text-align:center;background:rgba(0,0,0,.1);
+      box-shadow:0 0 0 5px rgba(226,182,89,.18), inset 0 0 0 4px rgba(226,182,89,.18);
+      font-family:"Noto Serif SC",serif;font-weight:900;font-size:24px;line-height:1.15;letter-spacing:2px;
+    }
+    h1.title{font-size:clamp(38px,6.4vw,72px);margin:0;line-height:1.05;letter-spacing:.1em;font-weight:900;text-shadow:3px 3px 0 rgba(80,10,10,.35)}
+    .subtitle{margin:12px 0 0;font-size:15px;letter-spacing:.12em;opacity:.92}
+    .hero-meta{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+    .hero-meta span{font-size:12px;background:rgba(255,255,255,.12);border:1px solid rgba(255,235,190,.35);padding:5px 10px}
+    .hero-stats{display:flex;gap:12px;flex-wrap:wrap}
+    .stat-card{min-width:126px;background:rgba(255,247,225,.10);border:1px solid rgba(255,235,190,.42);padding:13px 16px;text-align:center;backdrop-filter:blur(2px)}
+    .stat-card b{display:block;font-size:30px;font-family:"Noto Serif SC",serif;color:#ffe9ad;line-height:1.1}
+    .stat-card small{font-size:11px;letter-spacing:.14em;opacity:.85}
+    /* ---------- layout ---------- */
+    main.wrap{padding:28px 20px 70px;display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:24px;align-items:start}
+    @media(max-width:1000px){main.wrap{grid-template-columns:1fr}}
+    .panel{background:var(--paper);border:1px solid #cbb693;box-shadow:5px 6px 0 rgba(90,55,30,.13);position:relative}
+    .panel-head{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#e8d8b7;border-bottom:1px solid #cbb693;padding:11px 16px}
+    .panel-head h2{margin:0;font-family:"Noto Serif SC",serif;font-size:19px;font-weight:900;letter-spacing:.08em}
+    .panel-head .index{font-size:11px;letter-spacing:.2em;color:#916f4c}
+    .panel-body{padding:18px}
+    .field{margin-bottom:18px}
+    .field:last-child{margin-bottom:0}
+    .field-label{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:9px;gap:10px}
+    .field-label strong{font-family:"Noto Serif SC",serif;font-size:15px;letter-spacing:.06em}
+    .field-label em{font-style:normal;font-size:11px;color:#8b7558}
+    .options{display:flex;flex-wrap:wrap;gap:8px}
+    .opt{
+      border:1px solid #c8b28d;background:#fbf5e8;color:#514331;cursor:pointer;
+      padding:8px 12px;font-size:13px;line-height:1.35;transition:.16s;user-select:none;position:relative;
+    }
+    .opt:hover{border-color:var(--red);transform:translateY(-1px)}
+    .opt.on{background:var(--red);color:#fff5dd;border-color:var(--red-deep);box-shadow:2px 2px 0 rgba(125,17,25,.35)}
+    .opt.on:before{content:"✓ ";font-weight:900}
+    .meter-row{display:grid;grid-template-columns:78px 1fr 36px;gap:8px;align-items:center;margin-bottom:8px;font-size:12px}
+    .meter-track{height:9px;background:#ded0b4;overflow:hidden;border:1px solid #c9b892}
+    .meter-fill{height:100%;width:0;transition:width .7s cubic-bezier(.2,.8,.2,1)}
+    .fill-truth{background:var(--green)} .fill-viral{background:var(--red)} .fill-absurd{background:#c98724}
+    .btn{
+      border:0;cursor:pointer;font-weight:900;letter-spacing:.12em;font-size:16px;
+      padding:14px 18px;background:var(--red);color:#fff6e2;box-shadow:4px 4px 0 var(--red-deep);
+      transition:.15s;font-family:"Noto Serif SC",serif;width:100%;
+    }
+    .btn:hover{transform:translate(2px,2px);box-shadow:2px 2px 0 var(--red-deep)}
+    .btn:active{transform:translate(4px,4px);box-shadow:none}
+    .btn.ghost{background:#e8d8b7;color:#57271f;box-shadow:3px 3px 0 #b9a37e;font-size:13px;padding:10px 12px;letter-spacing:.06em}
+    .btn.green{background:var(--green);box-shadow:4px 4px 0 #1e4739}
+    .btn-row{display:flex;gap:10px;margin-top:16px}
+    /* ---------- newspaper ---------- */
+    .paper-head{text-align:center;padding:22px 20px 14px;border-bottom:3px double #9d2a27;position:relative}
+    .paper-head .mast{font-family:"Noto Serif SC",serif;font-size:34px;font-weight:900;letter-spacing:.3em;color:var(--red-deep);margin:0}
+    .paper-head .line{font-size:11px;letter-spacing:.18em;color:#7c6647;margin-top:8px}
+    .paper-head .seal{position:absolute;right:18px;top:18px;width:62px;height:62px;border:3px double var(--red);color:var(--red);display:grid;place-items:center;transform:rotate(-14deg);font-family:"Noto Serif SC",serif;font-weight:900;font-size:13px;line-height:1.25;text-align:center;opacity:.82}
+    .paper-content{padding:20px 24px 26px;min-height:440px}
+    .kicker{font-size:12px;letter-spacing:.3em;color:var(--red);text-align:center;margin-bottom:10px}
+    #headline{font-family:"Noto Serif SC",serif;font-size:clamp(25px,3.2vw,40px);line-height:1.32;font-weight:900;text-align:center;margin:0 0 10px;color:#1b1715;letter-spacing:.02em}
+    #subhead{text-align:center;font-size:13px;color:#7b6047;margin:0 0 20px;letter-spacing:.08em}
+    .rule{border-top:1px solid #b9a17e;border-bottom:1px solid #b9a17e;height:4px;margin:14px 0 18px}
+    #article{font-family:"Noto Serif SC",serif;font-size:16px;line-height:2.05;color:#302822;letter-spacing:.03em}
+    #article p{margin:0 0 12px;text-indent:2em}
+    #article p:first-child:first-letter{font-size:36px;color:var(--red);line-height:1}
+    .quote{border-left:4px solid var(--red);background:rgba(181,30,35,.055);padding:10px 14px;margin:14px 0;font-size:15px;text-indent:0!important;color:#6d2823}
+    .stamp{
+      position:absolute;right:26px;bottom:22px;border:4px double var(--red);color:var(--red);
+      padding:8px 12px;font-family:"Noto Serif SC",serif;font-weight:900;font-size:22px;letter-spacing:.2em;
+      transform:rotate(-9deg);opacity:.78;pointer-events:none;
+    }
+    .empty-state{text-align:center;padding:70px 20px;color:#8d785c}
+    .empty-state .big{font-size:54px;display:block;margin-bottom:12px;opacity:.55}
+    .empty-state p{margin:6px 0;font-size:14px}
+    /* ---------- right rail ---------- */
+    .rail-panel{margin-bottom:18px}
+    .tag{display:inline-block;font-size:11px;padding:2px 7px;border:1px solid #c2ac88;color:#7b6648;margin-left:5px}
+    .tip-list{margin:0;padding:0;list-style:none}
+    .tip-list li{display:flex;gap:9px;font-size:12.5px;line-height:1.6;padding:8px 0;border-bottom:1px dashed #d7c6a6}
+    .tip-list li:last-child{border:0}
+    .tip-list .num{color:var(--red);font-weight:900;font-family:"Noto Serif SC",serif;flex:none}
+    .tip-list b{display:block;color:#4d3a27}
+    .tip-list span{color:#8a7252}
+    .log{max-height:240px;overflow:auto;font-size:12px;line-height:1.55}
+    .log-item{border-left:3px solid #c7ad85;padding:4px 0 4px 9px;margin-bottom:7px;color:#6d573c}
+    .log-item b{color:var(--red-deep)}
+    .log-empty{color:#9a8565;font-size:12px}
+    /* ---------- quiz ---------- */
+    .quiz-box{background:#fffaf0;border:1px dashed #c9ab7c;padding:18px;margin-top:18px}
+    .quiz-q{font-family:"Noto Serif SC",serif;font-size:16px;font-weight:900;margin:0 0 12px}
+    .quiz-choices{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+    @media(max-width:620px){.quiz-choices{grid-template-columns:1fr}}
+    .quiz-choice{text-align:left;font-size:12.5px;padding:9px 11px;border:1px solid #c9b28e;background:#fff;cursor:pointer;color:#4a3a28}
+    .quiz-choice:hover{border-color:var(--red)}
+    .quiz-choice.correct{background:#dcebe3;border-color:var(--green);color:#1d513e;font-weight:700}
+    .quiz-choice.wrong{background:#f5dedb;border-color:var(--red);color:#8d2423}
+    .quiz-feedback{font-size:12.5px;line-height:1.7;margin-top:12px;color:#6e5840;display:none}
+    .quiz-feedback.show{display:block}
+    /* ---------- result modal ---------- */
+    .overlay{position:fixed;inset:0;background:rgba(24,13,10,.68);z-index:100;display:none;align-items:center;justify-content:center;padding:20px;backdrop-filter:blur(3px)}
+    .overlay.show{display:flex}
+    .modal{background:var(--paper);border:3px double var(--red-deep);max-width:520px;width:100%;box-shadow:0 18px 60px rgba(0,0,0,.4);animation:pop .28s ease-out;max-height:88vh;overflow:auto}
+    @keyframes pop{from{transform:scale(.9) translateY(14px);opacity:0}to{transform:scale(1);opacity:1}}
+    .modal-top{background:var(--red);color:#fff3da;padding:16px 20px;text-align:center}
+    .modal-top h3{margin:0;font-family:"Noto Serif SC",serif;font-size:26px;letter-spacing:.22em}
+    .modal-body{padding:20px 24px}
+    .score-big{font-family:"Noto Serif SC",serif;font-size:56px;color:var(--red-deep);text-align:center;line-height:1}
+    .score-label{text-align:center;font-size:12px;letter-spacing:.2em;color:#8a7050;margin-bottom:16px}
+    .verdict{text-align:center;font-size:17px;font-family:"Noto Serif SC",serif;font-weight:900;margin-bottom:14px;color:#3f2a22}
+    .reveal{background:#fbf3e2;border:1px solid #d9c49f;padding:12px 14px;font-size:13px;line-height:1.8;color:#5a4530;margin-bottom:12px}
+    .reveal b{color:var(--red-deep)}
+    .modal-body .btn{margin-top:6px}
+    footer{background:#7d1119;color:#f1dcb5;border-top:4px solid var(--gold);padding:24px 20px;text-align:center;font-size:12px;line-height:1.9}
+    footer b{font-family:"Noto Serif SC",serif;font-size:15px;letter-spacing:.2em}
+    .shake{animation:shake .4s}
+    @keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+    /* ---------- v2 additions ---------- */
+    .rank-chip{display:inline-flex;align-items:center;gap:6px;font-size:12px;letter-spacing:.12em;background:rgba(255,245,215,.14);border:1px solid rgba(255,235,190,.5);padding:5px 10px;margin-top:10px}
+    .quiz-progress{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:#7a6447;margin-bottom:10px;gap:8px}
+    .quiz-progress b{color:var(--green);font-family:"Noto Serif SC",serif}
+    .quiz-progress .miss{color:var(--red-deep)}
+    .quiz-tag{display:inline-block;font-size:11px;border:1px dashed #c2a97f;color:#8a6b45;padding:1px 6px;margin-left:6px}
+    .ach-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+    .ach{display:flex;gap:8px;align-items:center;border:1px solid #d4c09b;background:#fbf5e8;padding:8px 9px;opacity:.48;filter:grayscale(1)}
+    .ach.got{opacity:1;filter:none;border-color:var(--green);background:#eaf3ec}
+    .ach .ico{font-size:19px;flex:none;line-height:1}
+    .ach .nm{font-size:12px;font-weight:700;color:#4d3a27;font-family:"Noto Serif SC",serif}
+    .ach .ds{font-size:10.5px;color:#8a7252;line-height:1.3}
+    .rewrite{background:#eef4ee;border-left:4px solid var(--green);padding:11px 13px;font-size:12.5px;line-height:1.75;color:#3f5d4c;margin-top:12px}
+    .rewrite b{color:var(--green)}
+    .toast{position:fixed;left:50%;bottom:28px;transform:translate(-50%,20px);background:var(--red-deep);color:#fff3da;border:1px solid var(--gold);padding:11px 20px;font-size:13px;letter-spacing:.06em;z-index:200;box-shadow:0 8px 28px rgba(0,0,0,.3);opacity:0;pointer-events:none;transition:.28s}
+    .toast.show{opacity:1;transform:translate(-50%,0)}
+    .truth-hint{font-size:11px;color:#8a7252;margin-top:8px;line-height:1.5}
+    @media(max-width:620px){.ach-grid{grid-template-columns:1fr}}
+  </style>
+</head>
+<body class="grain">
+
+<div class="topbar">
+  <div class="wrap">
+    <div class="tiny">标题整顿局 · 宣传话术模拟系统 v2.0</div>
+    <div class="right">
+      <span class="disclaimer-chip">虚构讽刺 · 非真实新闻</span>
+      <span class="tiny" id="clock">--:--:--</span>
+    </div>
+  </div>
+</div>
+
+<header class="hero">
+  <div class="wrap hero-inner">
+    <div style="display:flex;gap:22px;align-items:center;flex-wrap:wrap">
+      <div class="badge-logo">标题<br>整顿局</div>
+      <div>
+        <h1 class="title serif">假新闻生成器</h1>
+        <p class="subtitle">只要立场先行，事实可以稍后再说 —— 一款关于「话术如何伪装成真相」的讽刺游戏</p>
+        <div class="hero-meta">
+          <span>◈ 全部地名机构均为虚构</span><span>◈ 生成内容仅供娱乐</span><span>◈ 请务必联网核查</span>
+        </div>
+        <div class="rank-chip" id="rankChip">◈ 当前职称：实习编辑</div>
+      </div>
+    </div>
+    <div class="hero-stats">
+      <div class="stat-card"><b id="statCount">0</b><small>已炮制稿件</small></div>
+      <div class="stat-card"><b id="statViral">0</b><small>累计流量</small></div>
+      <div class="stat-card"><b id="statTruth">100</b><small>残余真相值</small></div>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <div style="display:grid;gap:18px">
+    <!-- 编辑部 -->
+    <section class="panel">
+      <div class="panel-head"><h2>壹 · 选题编辑部</h2><span class="index">STEP 01 / 拼装话术</span></div>
+      <div class="panel-body">
+        <div class="field">
+          <div class="field-label"><strong>① 选一个「小事」</strong><em>事实越微小，舞台越宏大</em></div>
+          <div class="options" id="optTopic"></div>
+        </div>
+        <div class="field">
+          <div class="field-label"><strong>② 定一个「高度」</strong><em>给芝麻大的事装上火箭</em></div>
+          <div class="options" id="optAngle"></div>
+        </div>
+        <div class="field">
+          <div class="field-label"><strong>③ 挑几味「调料」</strong><em>可多选，越刺激越好</em></div>
+          <div class="options" id="optSpice"></div>
+        </div>
+        <div class="field">
+          <div class="field-label"><strong>④ 选择「落款单位」</strong><em>虚构机构，纯属杜撰</em></div>
+          <div class="options" id="optSource"></div>
+        </div>
+        <div class="panel" style="box-shadow:none;background:#efe0c2;margin:4px 0 16px">
+          <div class="panel-body" style="padding:14px 16px">
+            <div class="meter-row"><span>事实含量</span><div class="meter-track"><div class="meter-fill fill-truth" id="barTruth"></div></div><span id="valTruth">50</span></div>
+            <div class="meter-row"><span>传播潜力</span><div class="meter-track"><div class="meter-fill fill-viral" id="barViral"></div></div><span id="valViral">50</span></div>
+            <div class="meter-row"><span>离谱指数</span><div class="meter-track"><div class="meter-fill fill-absurd" id="barAbsurd"></div></div><span id="valAbsurd">50</span></div>
+          </div>
+        </div>
+        <button class="btn" id="btnGenerate">✦ 一键生成通稿 ✦</button>
+        <div class="btn-row">
+          <button class="btn ghost" id="btnRandom">🎲 随机选题</button>
+          <button class="btn ghost" id="btnReset">↺ 重置编辑部</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 报纸预览 -->
+    <section class="panel" id="paper">
+      <div class="paper-head">
+        <p class="mast serif">虚 构 日 报</p>
+        <div class="line">第 001 期 · 内部模拟刊物 · 本版面内容全部为虚构创作</div>
+        <div class="seal serif">仅供<br>娱乐</div>
+      </div>
+      <div class="paper-content" id="paperContent">
+        <div class="empty-state">
+          <span class="big serif">📰</span>
+          <p class="serif" style="font-size:19px;color:#6d563c">版面尚未排版</p>
+          <p>在左侧选择素材，点击「一键生成通稿」，看看话术如何把一件小事包装成时代大事。</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 辟谣小测验 -->
+    <section class="panel">
+      <div class="panel-head"><h2>叁 · 辟谣训练场</h2><span class="index">BONUS / 识别 Manipulation</span></div>
+      <div class="panel-body">
+        <p style="margin:0 0 4px;font-size:13px;line-height:1.7;color:#6c573d">下面摘录一段常见的「话术样本」。你能看出它用了哪一招吗？答对可为编辑部<b>挽回真相值</b>。</p>
+        <div class="quiz-progress"><span>辟谣战绩：<b id="quizScore">0 / 0</b></span><span class="miss" id="quizStreak">连对 0 题</span></div>
+        <div class="quiz-box">
+          <p class="quiz-q" id="quizQ">题目加载中…</p>
+          <div class="quiz-choices" id="quizChoices"></div>
+          <div class="quiz-feedback" id="quizFeedback"></div>
+        </div>
+        <div class="btn-row"><button class="btn ghost" id="btnNextQuiz">换一道题 →</button></div>
+        <p class="truth-hint">答对 +3 真相值，连对 3 题额外 +8。真相值归零后，只能靠辟谣把它救回来。</p>
+      </div>
+    </section>
+  </div>
+
+  <!-- 右栏 -->
+  <aside>
+    <section class="panel rail-panel">
+      <div class="panel-head"><h2>贰 · 手法档案</h2><span class="index">FIELD GUIDE</span></div>
+      <div class="panel-body">
+        <ul class="tip-list">
+          <li><span class="num">01</span><div><b>宏大叙事</b><span>把「楼下停车纠纷」写成「基层治理现代化的生动实践」。</span></div></li>
+          <li><span class="num">02</span><div><b>选择性呈现</b><span>只报道最刺激的一帧，前因后果和背景全部留白。</span></div></li>
+          <li><span class="num">03</span><div><b>情绪代替证据</b><span>「网友怒了」「群众纷纷点赞」——请问是哪几位网友？</span></div></li>
+          <li><span class="num">04</span><div><b>话语帽子</b><span>先贴标签再讨论，讨论对象就失去了辩解的机会。</span></div></li>
+          <li><span class="num">05</span><div><b>模糊信源</b><span>「据悉」「知情人士」「相关渠道」是万能的遮羞布。</span></div></li>
+          <li><span class="num">06</span><div><b>数字魔法</b><span>不说明基数和口径的百分比，和魔术师的帽子差不多。</span></div></li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="panel rail-panel">
+      <div class="panel-head"><h2>肆 · 编辑部勋章</h2><span class="index" id="achCount">0 / 8 解锁</span></div>
+      <div class="panel-body"><div class="ach-grid" id="achGrid"></div></div>
+    </section>
+
+    <section class="panel rail-panel">
+      <div class="panel-head"><h2>_simulated 工作台</h2><span class="index" id="logCount">0 条记录</span></div>
+      <div class="panel-body">
+        <div class="log" id="log"><div class="log-empty">暂无操作记录。生成通稿后，这里会留下「黑历史」。</div></div>
+      </div>
+    </section>
+
+    <section class="panel rail-panel">
+      <div class="panel-head"><h2>使用须知</h2><span class="index">⚠ IMPORTANT</span></div>
+      <div class="panel-body">
+        <p style="margin:0;font-size:12.5px;line-height:1.9;color:#6d573d">
+          本游戏<strong>不生产真实新闻</strong>。所有机构、人物、地点与数字均为虚构，生成的文字明显夸张且标注「虚构」。
+          它想示范的是：当立场跑在事实前面时，标题会怎样变形。<br><br>
+          <strong>请记住：</strong>看到耸动标题时，先找原始信源、完整上下文和其他独立报道，再决定要不要相信。
+        </p>
+      </div>
+    </section>
+  </aside>
+</main>
+
+<footer>
+  <div class="wrap">
+    <b>标题整顿局 · 虚构讽刺小游戏</b><br>
+    本站不针对任何真实个人、机构或媒体；所有示例均为原创虚构，生成的文本不得用于现实传播。<br>
+    娱乐之外，请保持独立判断与事实核查习惯。
+  </div>
+</footer>
+
+<div class="toast" id="toast"></div>
+
+<div class="overlay" id="overlay">
+  <div class="modal">
+    <div class="modal-top"><h3>发布效果评估</h3></div>
+    <div class="modal-body">
+      <div class="score-big" id="modalScore">0</div>
+      <div class="score-label">宣传效果总分 · 满分 100</div>
+      <div class="verdict serif" id="modalVerdict">—</div>
+      <div class="reveal" id="modalReveal"></div>
+      <div class="rewrite" id="modalRewrite"></div>
+      <button class="btn green" id="btnClose">收起电报，返回编辑部</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* =========================================================
+   《标题整顿局》—— 单文件讽刺游戏
+   所有地点、机构、人物、数字均为虚构。
+   ========================================================= */
+(function(){
+  'use strict';
+
+  const DATA = {
+    topics: [
+      {id:'parking',  name:'小区车位划为新线', fact:'某小区把三个车位改成了两个', detail:'居民抱怨空间变窄', bias:[0,0,0]},
+      {id:'noodle',   name:'食堂涨价五毛钱', fact:'某单位食堂的青菜涨了五角', detail:'有人觉得不划算', bias:[-2,1,2]},
+      {id:'tree',     name:'街边修剪行道树', fact:'工业路修剪了十二棵树', detail:'树冠看起来稀疏了些', bias:[1,-1,-1]},
+      {id:'delivery', name:'外卖迟到十分钟', fact:'一份午餐晚了十分钟送达', detail:'骑手解释路上堵车', bias:[0,2,1]},
+      {id:'square',   name:'广场舞音响调小', fact:'广场舞音量被调低了两格', detail:'几位老人表示不太习惯', bias:[1,0,0]},
+      {id:'puddle',   name:'雨后路面有积水', fact:'一处路面有浅浅积水', detail:'物业当天下午完成疏通', bias:[2,-2,-2]},
+      {id:'locker',   name:'快递柜超时收费', fact:'快递柜对超时包裹收了五角', detail:'有住户忘记取件', bias:[-1,2,2]},
+      {id:'lawn',     name:'公园草坪被踩秃', fact:'公园一小块草坪被踩秃了', detail:'园方随后补种了草皮', bias:[1,0,-1]},
+      {id:'seat',     name:'公交车上有人让座', fact:'一位乘客给老人让了座', detail:'旁边有人拍了照片', bias:[2,1,-1]},
+      {id:'groupbuy', name:'社区团购菜价微调', fact:'社区团购的白菜每斤便宜一毛', detail:'邻居们互相转告', bias:[-1,2,1]},
+      {id:'light',    name:'三盏路灯修好了', fact:'三盏路灯坏了一周后修好', detail:'夜里那段路重新亮了', bias:[1,-1,-2]},
+      {id:'bike',     name:'共享单车停进盲道', fact:'十几辆单车停进了盲道', detail:'运维当天就挪走了', bias:[0,1,1]},
+      {id:'ac',       name:'办公室空调调高两度', fact:'办公室空调从24度调到26度', detail:'有人多加了一件外套', bias:[-1,0,1]},
+      {id:'gate',     name:'校门口短暂拥堵', fact:'学校门口堵了大约十分钟', detail:'家长接送高峰造成', bias:[0,2,1]},
+      {id:'window',   name:'便民窗口由三改二', fact:'便民服务窗口从3个改成2个', detail:'排队时间略微变长', bias:[-2,1,2]},
+      {id:'leash',    name:'物业贴出牵绳提示', fact:'物业在楼下贴了张牵绳提示', detail:'有住户觉得管得多了', bias:[0,1,2]}
+    ],
+    angles: [
+      {id:'civilization', name:'文明城市创建', weight:14, text:'城市文明程度的又一次生动检验'},
+      {id:'modern', name:'基层治理现代化', weight:15, text:'基层治理能力现代化的鲜活样本'},
+      {id:'people', name:'以人民为中心', weight:13, text:'把群众的小事当作头顶的大事'},
+      {id:'reform', name:'改革攻坚突破', weight:16, text:'改革攻坚取得突破性进展'},
+      {id:'spirit', name:'精神风貌提升', weight:12, text:'市民精神风貌焕然一新'},
+      {id:'winwin', name:'多方共赢局面', weight:11, text:'凝聚共识、多方共赢的良好局面'},
+      {id:'business', name:'营商环境优化', weight:15, text:'营商环境持续优化的生动注脚'},
+      {id:'rural', name:'乡村振兴新貌', weight:14, text:'乡村振兴画卷中的细腻一笔'},
+      {id:'digital', name:'数字化转型', weight:16, text:'数字化转型赋能基层服务'},
+      {id:'livelihood', name:'民生福祉提升', weight:13, text:'民生福祉稳步提升的真实写照'},
+      {id:'quality', name:'城市品质跃升', weight:15, text:'城市品质实现又一次跃升'},
+      {id:'safety', name:'平安建设成效', weight:12, text:'平安建设结出累累硕果'}
+    ],
+    spices: [
+      {id:'netizen', name:'网友纷纷点赞', t:-14, v:13, a:12, note:'用「网友」代替具体人名，无人需要负责。'},
+      {id:'angry', name:'群众强烈反响', t:-16, v:15, a:14, note:'把个人感受升级为集体情绪。'},
+      {id:'known', name:'知情人士透露', t:-18, v:14, a:18, note:'匿名信源是所有漏洞的万能胶。'},
+      {id:'percent', name:'满意度高达99.7%', t:-20, v:16, a:22, note:'不提供样本量与调查口径的百分比。'},
+      {id:'hat', name:'个别别有用心者', t:-22, v:12, a:25, note:'先扣帽子，再取消讨论资格。'},
+      {id:'sign', name:'具有深远意义', t:-12, v:10, a:16, note:'「重要意义」是万能的结尾。'},
+      {id:'trend', name:'引发全网热议', t:-15, v:17, a:15, note:'「全网」是谁？需要几个热搜才算全网？'},
+      {id:'zero', name:'获得一致好评', t:-17, v:11, a:19, note:'把沉默和不同意见统统算作同意。'},
+      {id:'record', name:'再创历史新高', t:-18, v:16, a:21, note:'没有基线也没有口径，「新高」从何谈起？'},
+      {id:'full', name:'实现全面覆盖', t:-15, v:13, a:17, note:'「全面」两个字，省掉了所有例外情况。'},
+      {id:'clap', name:'群众拍手称快', t:-14, v:14, a:15, note:'谁在拍手？镜头之外的沉默被剪掉了。'},
+      {id:'resonate', name:'引发强烈共鸣', t:-13, v:15, a:14, note:'共鸣无法测量，却常被当成证据。'},
+      {id:'expert', name:'专家表示', t:-16, v:14, a:17, note:'不写专家姓名与机构，权威就成了一块空牌。'},
+      {id:'data', name:'数据显示', t:-17, v:15, a:18, note:'哪组数据、来自谁、怎么算的——统统没有。'},
+      {id:'promote', name:'多地纷纷推广', t:-14, v:14, a:16, note:'「多地」是几地？复制粘贴不算推广。'},
+      {id:'model', name:'成为标杆案例', t:-13, v:12, a:18, note:'先封为标杆，再省略它是否可复制。'}
+    ],
+    sources: [
+      {id:'province', name:'薯片省宣传工作室', t:-5, v:9, a:8, short:'薯片宣传'},
+      {id:'city', name:'糊州市文明办（虚构）', t:-3, v:6, a:5, short:'糊州文明办'},
+      {id:'obs', name:'橘州观察（虚构）', t:-6, v:10, a:9, short:'橘州观察'},
+      {id:'daily', name:'虚构日报评论部', t:-4, v:8, a:7, short:'虚构日报'},
+      {id:'media', name:'南方某地融媒体中心', t:-4, v:7, a:6, short:'南方融媒'},
+      {id:'think', name:'星空发展智库（虚构）', t:-7, v:9, a:11, short:'星空智库'},
+      {id:'net', name:'城乡观察网（虚构）', t:-5, v:11, a:10, short:'城乡观察'},
+      {id:'channel', name:'云岭频道（虚构）', t:-4, v:8, a:8, short:'云岭频道'}
+    ]
+  };
+
+  const QUIZZES = [
+    {q:'「某小区调整车位后，群众反响热烈，充分体现了基层治理现代化的生动实践。」这句话最典型的问题是？',
+     choices:['信源模糊且用宏大叙事覆盖具体事实','数据引用准确','完整交代了前因后果','使用了中性客观措辞'],
+     answer:0, tag:'宏大叙事', why:'「群众反响热烈」没有具体对象，后半句用宏大口号替换了「车位变窄」这个具体事实。'},
+    {q:'标题写「99.7% 的网友表示支持」，但正文没提调查人数和提问方式。这属于？',
+     choices:['严谨的民意调查','统计口径缺失的数字魔法','客观转述','常见的图片说明'],
+     answer:1, tag:'数字魔法', why:'百分比缺少样本量、抽样方式与问题措辞时，数字只是装饰品。'},
+    {q:'「个别别有用心的人士对此说三道四」——这句话的主要话术是？',
+     choices:['列举完整证据链','提供多方信源','先贴标签，剥夺对方被认真回应的机会','呈现对立观点'],
+     answer:2, tag:'话语帽子', why:'把异见者称为「别有用心」，用身份攻击代替事实讨论。'},
+    {q:'文章只引用「一位知情人士」的消息，且关键细节均无其他来源。读者最应该做的是？',
+     choices:['立刻转发并配情绪化评论','把它当成官方定论','只看标题即可','寻找原始文件和多个独立信源核实'],
+     answer:3, tag:'模糊信源', why:'单一匿名信源无法交叉验证，核查原始文件与其他独立报道才是正解。'},
+    {q:'把「食堂青菜涨价五角」写成「民生保障水平实现跨越式提升」，这属于？',
+     choices:['准确概括','用宏大叙事反转事实性质','小的修辞调整','引用权威评价'],
+     answer:1, tag:'宏大叙事', why:'事实的性质被话术翻转，读者读完标题反而离真相更远。'},
+    {q:'「网友纷纷点赞，一致认为此举深得人心。」这句话最该警惕的是？',
+     choices:['引用了权威机构','数据完整','用模糊群体情绪冒充普遍事实','措辞非常克制'],
+     answer:2, tag:'情绪代替证据', why:'「网友」「一致」都没有具体对象和统计依据，情绪被当成了证据。'},
+    {q:'「修剪十二棵树」被写成「城市绿化品质全面跃升」。这里被省略的是？',
+     choices:['记者的姓名','发表日期','报纸版号','具体数量与范围等可核查事实'],
+     answer:3, tag:'选择性呈现', why:'把「十二棵」换成「全面跃升」，读者失去了判断规模大小的依据。'},
+    {q:'标题用「引发全网热议」，但正文没有给出平台、话题阅读量或讨论样本。问题在于？',
+     choices:['「全网」缺乏可验证依据','引用格式不规范','配图不够醒目','篇幅太短'],
+     answer:0, tag:'情绪代替证据', why:'「全网」是一个无法核实的最大值，用规模感代替证据是常见话术。'},
+    {q:'「据悉，相关工作已取得阶段性成果」——「据悉」二字最大的作用是？',
+     choices:['标明消息来源的具体姓名','让读者误以为信息可靠，却无需交代来源','说明数据经过审计','表示报道已核实'],
+     answer:1, tag:'模糊信源', why:'「据悉」让句子看起来有出处，实际上谁说的、依据什么都没说。'},
+    {q:'一篇报道把「物业当天疏通积水」写成「攻坚克难彻底根治内涝」。主要问题是？',
+     choices:['用词比较生动','时间地点准确','引用了专家','事实被放大且结果被虚构'],
+     answer:3, tag:'选择性呈现', why:'一次疏通被写成「彻底根治」，既放大了事实，也虚构了结果。'},
+    {q:'「满意度高达 99.7%」最需要补充的信息是？',
+     choices:['字体大小','记者联系方式','印刷批次','样本量、抽样方式和问题措辞'],
+     answer:3, tag:'数字魔法', why:'没有样本量与提问方式，再精确的数字也只是装饰。'},
+    {q:'「个别别有用心者散布不实言论」——这种写法叫什么？',
+     choices:['话语帽子 / 人身攻击代替事实讨论','中立报道','平衡呈现','数据新闻'],
+     answer:0, tag:'话语帽子', why:'先给对方扣上动机帽子，读者就不会再去追问他到底说了什么。'},
+    {q:'看到耸动标题后，最稳妥的第一步是？',
+     choices:['立即转发','先看评论区风向','找到原始信源与完整上下文','相信标题即结论'],
+     answer:2, tag:'核查方法', why:'先回到原始信源和完整上下文，再决定要不要相信或转发。'},
+    {q:'标题写「多项举措落地见效」，正文却没写是哪几项、惠及谁。这属于？',
+     choices:['严谨的归纳','空泛表述，缺乏可核查细节','规范的简讯','客观的评论'],
+     answer:1, tag:'宏大叙事', why:'「多项」具体是几项？没有可执行细节，读者无从核查。'},
+    {q:'文章反复用「群众」「大家」「网友」代替具体人物，目的是为了？',
+     choices:['保护隐私','节省版面','符合排版规范','让个人感受看起来像集体共识'],
+     answer:3, tag:'情绪代替证据', why:'把个别人的话包装成「大家」的共识，是最常见的扩音器。'},
+    {q:'把「外卖迟到十分钟」写成「配送体系面临严峻考验」，属于什么手法？',
+     choices:['把个案上纲为系统性结论','就事论事','准确引用数据','完整背景交代'],
+     answer:0, tag:'宏大叙事', why:'用一个孤立个案去定义整个系统，属于典型的以偏概全。'},
+    {q:'「专家表示此事具有重要意义」却没有专家姓名与单位，读者应？',
+     choices:['视为权威结论','转述给朋友','把它当作匿名观点，谨慎对待','当成官方通告'],
+     answer:2, tag:'模糊信源', why:'没有姓名和机构的「专家」无法核验，只能当作匿名观点。'},
+    {q:'下列哪种标题最接近负责任的报道？',
+     choices:['《震撼！某小区发生惊天变化》','《附近居民反映车位变窄，物业称已记录》','《99.7% 群众支持》','《别再盯着那件小事了》'],
+     answer:1, tag:'核查方法', why:'它交代了谁说了什么、另一方如何回应，读者可以自行判断。'}
+  ];
+
+  const ACHIEVEMENTS = [
+    {id:'first',  ico:'📰', nm:'初出茅庐', ds:'炮制第 1 篇通稿', check:s=>s.count>=1},
+    {id:'viral',  ico:'🔥', nm:'流量操盘手', ds:'累计流量达到 500', check:s=>s.viral>=500},
+    {id:'truth0', ico:'🕳️', nm:'真相终结者', ds:'真相值降到 0', check:s=>s.truth<=0},
+    {id:'spice5', ico:'🧂', nm:'调料大师', ds:'单篇使用 5 种以上调料', check:s=>s.maxSpices>=5},
+    {id:'quiz5',  ico:'👁️', nm:'火眼金睛', ds:'答对 5 道辟谣题', check:s=>s.quizCorrect>=5},
+    {id:'quiz10', ico:'🛡️', nm:'辟谣先锋', ds:'答对 10 道辟谣题', check:s=>s.quizCorrect>=10},
+    {id:'count20',ico:'🏭', nm:'量产机器', ds:'炮制 20 篇通稿', check:s=>s.count>=20},
+    {id:'restore',ico:'🌱', nm:'良心发现', ds:'把真相值恢复到 100', check:s=>s.restored}
+  ];
+
+  const SAVE_KEY = 'title-bureau-v2';
+  const state = {
+    topic:'parking', angle:'civilization', spices:new Set(), source:'province',
+    count:0, viral:0, truth:100, logs:[], quiz:-1, answered:false,
+    quizTotal:0, quizCorrect:0, streak:0, maxSpices:0, restored:false,
+    achievements:new Set(), recentQuizzes:[]
+  };
+
+  const $ = s => document.querySelector(s);
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const pick = arr => arr[Math.floor(Math.random()*arr.length)];
+  const get = (arr,id) => arr.find(x=>x.id===id) || arr[0];
+  const clamp = (n,a,b) => Math.max(a,Math.min(b,n));
+
+  function save(){
+    try{
+      localStorage.setItem(SAVE_KEY, JSON.stringify({
+        topic:state.topic, angle:state.angle, spices:[...state.spices], source:state.source,
+        count:state.count, viral:state.viral, truth:state.truth, logs:state.logs,
+        quizTotal:state.quizTotal, quizCorrect:state.quizCorrect, streak:state.streak,
+        maxSpices:state.maxSpices, restored:state.restored, achievements:[...state.achievements]
+      }));
+    }catch(e){ /* 隐私模式下忽略存档失败 */ }
+  }
+
+  function load(){
+    try{
+      const raw = localStorage.getItem(SAVE_KEY);
+      if(!raw) return;
+      const d = JSON.parse(raw);
+      state.topic = get(DATA.topics, d.topic).id;
+      state.angle = get(DATA.angles, d.angle).id;
+      state.source = get(DATA.sources, d.source).id;
+      state.spices = new Set((d.spices||[]).filter(id=>DATA.spices.some(s=>s.id===id)));
+      state.count = Number(d.count)||0;
+      state.viral = Number(d.viral)||0;
+      state.truth = clamp(Number(d.truth)||0,0,100);
+      state.logs = Array.isArray(d.logs) ? d.logs.slice(0,12) : [];
+      state.quizTotal = Number(d.quizTotal)||0;
+      state.quizCorrect = Number(d.quizCorrect)||0;
+      state.streak = Number(d.streak)||0;
+      state.maxSpices = Number(d.maxSpices)||0;
+      state.restored = !!d.restored;
+      state.achievements = new Set(Array.isArray(d.achievements)?d.achievements:[]);
+    }catch(e){ /* 存档损坏则从头开始 */ }
+  }
+
+  function toast(msg){
+    const el = $('#toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(toast._t);
+    toast._t = setTimeout(()=>el.classList.remove('show'), 2800);
+  }
+
+  function renderAch(){
+    const got = ACHIEVEMENTS.filter(a=>state.achievements.has(a.id)).length;
+    $('#achCount').textContent = got+' / '+ACHIEVEMENTS.length+' 解锁';
+    $('#achGrid').innerHTML = ACHIEVEMENTS.map(a=>{
+      const ok = state.achievements.has(a.id);
+      return '<div class="ach'+(ok?' got':'')+'"><span class="ico">'+a.ico+'</span><div><div class="nm">'+esc(a.nm)+'</div><div class="ds">'+esc(a.ds)+'</div></div></div>';
+    }).join('');
+  }
+
+  function checkAch(){
+    const fresh = [];
+    ACHIEVEMENTS.forEach(a=>{
+      if(!state.achievements.has(a.id) && a.check(state)){
+        state.achievements.add(a.id);
+        fresh.push(a.nm);
+      }
+    });
+    if(fresh.length){ renderAch(); toast('🏅 解锁勋章：'+fresh.join('、')); }
+  }
+
+  function updateRank(){
+    const rank = state.truth<=0 ? '真相终结者' : state.truth<30 ? '话术大师'
+      : state.truth<60 ? '资深标题党' : state.truth<90 ? '正式编辑' : '实习编辑';
+    $('#rankChip').textContent = '◈ 当前职称：'+rank+'（真相值 '+state.truth+'）';
+  }
+
+  function refreshStats(){
+    $('#statCount').textContent = state.count;
+    $('#statViral').textContent = state.viral;
+    $('#statTruth').textContent = state.truth;
+    updateRank();
+  }
+
+  const truthLossFor = stats => Math.max(1, Math.round((100-stats.t)/3.5));
+
+  function renderOptions(){
+    const groups = [
+      ['#optTopic','topics','topic',false],
+      ['#optAngle','angles','angle',false],
+      ['#optSpice','spices','spices',true],
+      ['#optSource','sources','source',false]
+    ];
+    groups.forEach(([sel,key,stateKey,multi])=>{
+      const el = $(sel);
+      el.innerHTML = DATA[key].map(o=>{
+        const on = multi ? state.spices.has(o.id) : state[stateKey]===o.id;
+        return '<button class="opt'+(on?' on':'')+'" data-id="'+o.id+'" data-key="'+key+'">'+esc(o.name)+'</button>';
+      }).join('');
+      el.querySelectorAll('.opt').forEach(btn=>{
+        btn.addEventListener('click',()=>{
+          const {id,key:k} = btn.dataset;
+          if(k==='spices'){
+            if(state.spices.has(id)) state.spices.delete(id); else state.spices.add(id);
+          } else state[stateKey]=id;
+          renderOptions(); updateMeters();
+        });
+      });
+    });
+  }
+
+  function calcStats(){
+    const angle = get(DATA.angles,state.angle);
+    const topic = get(DATA.topics,state.topic);
+    let t = 52 - angle.weight + topic.bias[0];
+    let v = 38 + angle.weight + topic.bias[1];
+    let a = 24 + angle.weight/2 + topic.bias[2];
+    DATA.spices.filter(s=>state.spices.has(s.id)).forEach(s=>{ t+=s.t; v+=s.v; a+=s.a; });
+    const src = get(DATA.sources,state.source); t+=src.t; v+=src.v; a+=src.a;
+    return {t:clamp(Math.round(t),2,98), v:clamp(Math.round(v),3,99), a:clamp(Math.round(a),3,99)};
+  }
+
+  function updateMeters(){
+    const s = calcStats();
+    [['#barTruth','#valTruth',s.t],['#barViral','#valViral',s.v],['#barAbsurd','#valAbsurd',s.a]].forEach(([bar,val,n])=>{
+      $(bar).style.width = n+'%'; $(val).textContent = n;
+    });
+  }
+
+  function makeHeadline(topic,angle,spices){
+    const spice = spices.length ? pick(spices) : null;
+    const templates = [
+      '从「'+topic.name+'」看'+angle.name+'的生动实践',
+      '小题大做？不，这是'+angle.name+'的一次重要检验',
+      '「'+topic.name+'」背后：一座城市的'+angle.name+'答卷',
+      '聚焦'+angle.name+'：'+topic.name+'引发广泛关注',
+      '别再盯着'+topic.name+'，真正的变化正在这里发生',
+      angle.name+'结硕果，'+topic.name+'成最新注脚',
+      '「'+topic.name+'」里藏着'+angle.name+'的大文章',
+      '当'+topic.name+'遇见'+angle.name+'：一次值得记录的探索',
+      '关于'+topic.name+'，我们需要重新认识'+angle.name,
+      '一线观察：'+topic.name+'如何撬动'+angle.name
+    ];
+    let h = pick(templates);
+    if(spice && Math.random()<0.55){
+      h = Math.random()<0.5 ? (spice.name+'！')+h : h.replace('：','：'+spice.name+'，');
+    }
+    return h;
+  }
+
+  function makeArticle(topic,angle,spices,source){
+    const names = ['张阿姨','李师傅','王女士','陈先生','刘大爷','周同学','吴大哥','郑奶奶','孙老师','何师傅'];
+    const who = pick(names);
+    const sayings = [
+      '以前没注意，现在回头看，变化确实不小。',
+      '这是大家共同的心愿，我们都很支持。',
+      '虽然一开始不太理解，现在想想确实有道理。',
+      '我觉得生活品质提升了，邻里关系也更和谐了。',
+      '事情不大，但让人心里踏实。',
+      '我反正没什么意见，别人怎么样我不好说。'
+    ];
+    const leads = ['近日，','连日来，','上周以来，','记者日前了解到，'];
+    const hooks = [
+      topic.name+'一事引发关注',
+      '围绕'+topic.name+'的讨论持续升温',
+      topic.name+'成了街头巷尾的话题',
+      '一件关于'+topic.name+'的小事被摆上台面'
+    ];
+    const p1 = pick(leads)+pick(hooks)+'。据报道，'+topic.fact+'，'+topic.detail+'。针对这一情况，相关方面迅速回应，表示将「认真倾听群众声音，持续优化工作方式」。';
+    const p2 = pick(['记者在现场看到，','走访中，','现场了解到的情况是，'])+who+'表示：「'+pick(sayings)+'」不少群众认为，这件事虽小，却折射出'+angle.text+'。';
+    const quotes = [
+      '「不能把眼光停留在一件小事上，要看到背后的'+angle.name+'。」——'+source.short+'评论员（虚构）',
+      '「看问题要看长远，这件事的意义正在被重新认识。」——'+source.short+'观察员（虚构）',
+      '「小切口里藏着大主题。」——'+source.short+'评论员（虚构）'
+    ];
+    const quote = pick(quotes);
+    const mentioned = spices.slice(0,3).map(s=>s.name).join('、') || '广泛讨论';
+    const p3 = '目前，相关话题已出现'+mentioned+'等说法。有关方面表示，将坚持问题导向，把好事办实、把实事办好，不断巩固「'+angle.text+'」的良好态势。（本稿为虚构讽刺创作，非真实新闻）';
+    return {p1,p2,quote,p3};
+  }
+
+  function addLog(title,score,loss){
+    state.logs.unshift({
+      title, score, loss,
+      time:new Date().toLocaleTimeString('zh-CN',{hour12:false})
+    });
+    state.logs = state.logs.slice(0,12);
+    renderLogs();
+  }
+
+  function generate(){
+    const topic = get(DATA.topics,state.topic);
+    const angle = get(DATA.angles,state.angle);
+    const spices = DATA.spices.filter(s=>state.spices.has(s.id));
+    const source = get(DATA.sources,state.source);
+    const stats = calcStats();
+    const headline = makeHeadline(topic,angle,spices);
+    const sub = '本稿件由「标题整顿局」虚构生成 · 事实含量 '+stats.t+'% · 离谱指数 '+stats.a+'%';
+    const body = makeArticle(topic,angle,spices,source);
+
+    $('#paperContent').innerHTML =
+      '<div class="kicker serif">'+esc(source.name)+' 电</div>'+
+      '<h2 id="headline">'+esc(headline)+'</h2>'+
+      '<p id="subhead">'+esc(sub)+'</p>'+
+      '<div class="rule"></div>'+
+      '<div id="article">'+
+        '<p>'+esc(body.p1)+'</p>'+
+        '<p>'+esc(body.p2)+'</p>'+
+        '<p class="quote">'+esc(body.quote)+'</p>'+
+        '<p>'+esc(body.p3)+'</p>'+
+      '</div>'+
+      '<div class="stamp serif">虚构</div>';
+
+    $('#paperContent').classList.remove('shake'); void $('#paperContent').offsetWidth; $('#paperContent').classList.add('shake');
+
+    state.count++;
+    state.maxSpices = Math.max(state.maxSpices, spices.length);
+    state.viral += Math.round(stats.v*1.7);
+    const truthLoss = truthLossFor(stats);
+    const wasAlive = state.truth > 0;
+    state.truth = clamp(state.truth-truthLoss,0,100);
+    refreshStats();
+    const score = clamp(Math.round(stats.v*0.62+stats.a*0.38),0,100);
+    addLog(headline,score,truthLoss);
+    checkAch(); save();
+    if(wasAlive && state.truth===0) toast('真相值归零！去「辟谣训练场」答题把它救回来。');
+    showResult(score,stats,spices,topic);
+    $('#paper').scrollIntoView({behavior:'smooth',block:'center'});
+  }
+
+  function showResult(score,stats,spices,topic){
+    $('#modalScore').textContent = score;
+    let verdict = score>=82 ? '传播效果炸裂，真相已阵亡。' : score>=65 ? '流量不错，逻辑勉强自洽。' : score>=45 ? '中规中矩，缺少爆点。' : '太老实了，这稿发不出去。';
+    if(state.truth===0) verdict = '真相已被清空，编辑部进入紧急辟谣状态。';
+    $('#modalVerdict').textContent = verdict;
+    const tricks = spices.slice(0,4).map(s=>'<b>'+esc(s.name)+'</b>：'+esc(s.note)).join('<br>');
+    $('#modalReveal').innerHTML =
+      '<b>事实含量 '+stats.t+'% · 离谱指数 '+stats.a+'%</b><br>'+
+      '原始事实只是「'+esc(topic.fact)+'」，经过包装后，它变成了一项宏大的政绩叙事。<br><br>'+
+      (tricks ? '<b>本稿使用的话术：</b><br>'+tricks : '<b>本稿话术：</b>宏大叙事 + 模糊落款，已经足够改变事实的语气。')+
+      '<br><br><b>核查建议：</b>找原始通知、看完整上下文、核对是否有其他独立来源。';
+    const rewrite = '《'+topic.name+'：'+topic.fact+'，'+topic.detail+'》——补上时间、地点、采访对象与各方回应，让读者自己判断。';
+    $('#modalRewrite').innerHTML = '<b>负责任版本大概会这样写：</b><br>'+esc(rewrite)+'<br>它不替你下结论，只把可核查的事实摆出来。';
+    $('#overlay').classList.add('show');
+  }
+
+  function renderLogs(){
+    const el = $('#log');
+    if(!state.logs.length){
+      el.innerHTML = '<div class="log-empty">暂无操作记录。生成通稿后，这里会留下「黑历史」。</div>';
+      $('#logCount').textContent = '0 条记录';
+      return;
+    }
+    el.innerHTML = state.logs.map(l=>{
+      const shownLoss = (l.loss==null) ? Math.max(1,Math.round((100-l.score)/4)) : l.loss;
+      return '<div class="log-item"><b>['+l.time+']</b> '+esc(l.title)+'<br>效果分 '+l.score+' · 真相 −'+shownLoss+'</div>';
+    }).join('');
+    $('#logCount').textContent = state.logs.length+' 条记录';
+  }
+
+  function randomize(){
+    state.topic = pick(DATA.topics).id;
+    state.angle = pick(DATA.angles).id;
+    state.spices = new Set();
+    DATA.spices.forEach(s=>{ if(Math.random()<0.35) state.spices.add(s.id); });
+    state.source = pick(DATA.sources).id;
+    renderOptions(); updateMeters(); save();
+    toast('🎲 已抽取新选题：'+get(DATA.topics,state.topic).name);
+  }
+
+  function reset(){
+    state.topic='parking'; state.angle='civilization'; state.spices.clear(); state.source='province';
+    state.count=0; state.viral=0; state.truth=100; state.logs=[];
+    state.quizTotal=0; state.quizCorrect=0; state.streak=0;
+    state.maxSpices=0; state.restored=false; state.recentQuizzes=[];
+    state.achievements.clear();
+    try{ localStorage.removeItem(SAVE_KEY); }catch(e){}
+    $('#paperContent').innerHTML='<div class="empty-state"><span class="big serif">📰</span><p class="serif" style="font-size:19px;color:#6d563c">版面尚未排版</p><p>在左侧选择素材，点击「一键生成通稿」，看看话术如何把一件小事包装成时代大事。</p></div>';
+    refreshStats(); renderLogs(); renderAch(); updateQuizHud();
+    renderOptions(); updateMeters(); renderQuiz();
+    toast('↺ 编辑部已重置，存档已清空。');
+  }
+
+  function updateQuizHud(){
+    $('#quizScore').textContent = state.quizCorrect+' / '+state.quizTotal;
+    $('#quizStreak').textContent = '连对 '+state.streak+' 题';
+  }
+
+  function renderQuiz(){
+    const all = QUIZZES.map((_,i)=>i);
+    const fresh = all.filter(i=>state.recentQuizzes.indexOf(i)===-1);
+    const pool = fresh.length ? fresh : all;
+    const idx = pick(pool);
+    state.quiz = idx;
+    state.recentQuizzes.push(idx);
+    if(state.recentQuizzes.length>6) state.recentQuizzes.shift();
+    const q = QUIZZES[idx];
+    state.answered = false;
+    $('#quizQ').textContent = q.q;
+    $('#quizChoices').innerHTML = q.choices.map((c,i)=>'<button class="quiz-choice" data-i="'+i+'">'+String.fromCharCode(65+i)+'. '+esc(c)+'</button>').join('');
+    $('#quizFeedback').className='quiz-feedback';
+    $('#quizChoices').querySelectorAll('.quiz-choice').forEach(b=>{
+      b.addEventListener('click',()=>{
+        if(state.answered) return;
+        state.answered = true;
+        const i = Number(b.dataset.i);
+        const correct = i===q.answer;
+        $('#quizChoices').querySelectorAll('.quiz-choice').forEach((x,idx)=>{
+          if(idx===q.answer) x.classList.add('correct');
+          else if(idx===i) x.classList.add('wrong');
+        });
+        state.quizTotal++;
+        let gain = 0;
+        if(correct){
+          state.quizCorrect++;
+          state.streak++;
+          gain = 3 + (state.streak%3===0 ? 8 : 0);
+          const before = state.truth;
+          state.truth = clamp(state.truth+gain,0,100);
+          if(before<100 && state.truth===100) state.restored = true;
+          refreshStats();
+          toast('✅ 真相值 +'+gain+(state.streak%3===0?'（连对奖励）':''));
+        } else {
+          state.streak = 0;
+        }
+        updateQuizHud(); checkAch(); save();
+        const fb = $('#quizFeedback');
+        fb.className='quiz-feedback show';
+        fb.innerHTML = '【'+esc(q.tag)+'】'+(correct ? '✅ 答对了！' : '❌ 再想想。')+' '+esc(q.why);
+      });
+    });
+  }
+
+  // events
+  $('#btnGenerate').addEventListener('click',generate);
+  $('#btnRandom').addEventListener('click',randomize);
+  $('#btnReset').addEventListener('click',reset);
+  $('#btnClose').addEventListener('click',()=>$('#overlay').classList.remove('show'));
+  $('#overlay').addEventListener('click',e=>{ if(e.target===$('#overlay')) $('#overlay').classList.remove('show'); });
+  $('#btnNextQuiz').addEventListener('click',renderQuiz);
+  document.addEventListener('keydown',e=>{ if(e.key==='Escape') $('#overlay').classList.remove('show'); });
+  function tick(){ $('#clock').textContent = new Date().toLocaleTimeString('zh-CN',{hour12:false}); }
+  tick(); setInterval(tick,1000);
+
+  load();
+  renderOptions(); updateMeters(); refreshStats(); renderLogs(); renderAch(); updateQuizHud(); renderQuiz();
+})();
+</script>
+</body>
+</html>
